@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D Life Path Creator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #0f0f10;
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+
+        h1, h2, h3, .fantasy-font {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Magical Background Animation */
+        .bg-animated {
+            background: linear-gradient(-45deg, #1a1a1d, #2d1b2e, #1e293b, #0f172a);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Overlay Pattern */
+        .bg-pattern {
+            background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+            opacity: 0.3;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Glassmorphism UI */
+        .glass-panel {
+            background: rgba(30, 30, 35, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Text Glow */
+        .text-glow {
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+        }
+
+        /* Stat Box Gem Style */
+        .stat-box {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-box::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+            pointer-events: none;
+        }
+        
+        .stat-change-anim {
+            animation: flash 1s ease-out;
+        }
+
+        @keyframes flash {
+            0% { background-color: rgba(255, 255, 255, 0.5); transform: scale(1.1); box-shadow: 0 0 20px rgba(255,255,255,0.5); }
+            100% { background-color: transparent; transform: scale(1); }
+        }
+
+        .option-card {
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+        .option-card:hover {
+            transform: translateX(5px);
+            border-left-color: #fbbf24; /* Amber-400 */
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #555; 
+            border-radius: 3px;
+        }
+
+        .music-btn {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-gray-100">
+
+    <!-- Backgrounds -->
+    <div class="bg-animated"></div>
+    <div class="bg-pattern"></div>
+
+    <!-- MUSIC AUDIO SOURCE -->
+    <!-- Using a royalty-free fantasy track -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=fantasy-cinematic-ambient-113881.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <button onclick="toggleMusic()" class="music-btn glass-panel rounded-full w-10 h-10 flex items-center justify-center hover:text-amber-400 hover:border-amber-400 transition-colors text-gray-400">
+        <i id="music-icon" class="fas fa-volume-mute"></i>
+    </button>
+
+    <!-- HEADS UP DISPLAY (Glassmorphism) -->
+    <header class="glass-panel border-b-0 border-gray-700 shadow-2xl z-10 p-3 mx-4 mt-4 rounded-xl">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            
+            <!-- Character Info -->
+            <div class="flex items-center gap-4 w-full md:w-auto border-r border-gray-600 pr-6 min-w-[240px]">
+                <div id="char-portrait" class="w-16 h-16 rounded-full bg-gray-900 border-2 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)] flex items-center justify-center text-3xl overflow-hidden relative">
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-50"></div>
+                    <i class="fas fa-user-hooded text-gray-400 relative z-10"></i>
+                </div>
+                <div class="flex flex-col">
+                    <h2 id="char-name-display" class="text-xl font-black text-amber-500 fantasy-font text-glow tracking-wide">Unknown Soul</h2>
+                    <div class="flex items-center gap-2 text-xs text-gray-300 uppercase tracking-widest font-bold">
+                        <span id="char-class-display" class="text-amber-200">Commoner</span>
+                        <span class="text-gray-500">•</span>
+                        <span id="char-age-display" class="text-white">Age: --</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-6 gap-2 w-full max-w-3xl">
+                <!-- Attributes generated by JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME AREA -->
+    <main class="flex-1 overflow-y-auto relative p-4">
+        <div class="max-w-4xl mx-auto py-6 min-h-full flex flex-col justify-center">
+            
+            <!-- SCREEN: SETUP -->
+            <div id="screen-setup" class="animate-fade-in">
+                <div class="text-center mb-10">
+                    <h1 class="text-6xl text-transparent bg-clip-text bg-gradient-to-b from-amber-300 to-amber-600 mb-4 fantasy-font drop-shadow-sm filter">Destiny Forge</h1>
+                    <p class="text-gray-300 text-lg max-w-lg mx-auto leading-relaxed">In the tapestry of fate, threads are woven not by chance, but by the choices of youth. <br><span class="text-amber-400">Who will you become?</span></p>
+                </div>
+
+                <div class="glass-panel p-8 rounded-2xl max-w-3xl mx-auto relative overflow-hidden">
+                    <!-- decorative glow -->
+                    <div class="absolute -top-20 -right-20 w-64 h-64 bg-amber-500 rounded-full opacity-10 blur-3xl"></div>
+                    
+                    <div class="mb-8 relative z-10">
+                        <label class="block text-xs font-bold mb-2 text-amber-500 tracking-[0.2em] uppercase">Name Your Hero</label>
+                        <input type="text" id="input-name" class="w-full bg-gray-900/50 border border-gray-600 rounded-lg p-4 text-xl focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none text-white placeholder-gray-600 transition-all" placeholder="e.g. Valeros the Brave...">
+                    </div>
+
+                    <div class="mb-10 relative z-10">
+                        <label class="block text-xs font-bold mb-4 text-amber-500 tracking-[0.2em] uppercase">Choose Your Archetype</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="class-selection">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="relative z-10 w-full bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold py-4 rounded-lg shadow-lg transition-all transform hover:scale-[1.01] border-t border-amber-400 fantasy-font text-2xl tracking-wider">
+                        BEGIN JOURNEY
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCREEN: GAME LOOP -->
+            <div id="screen-game" class="hidden flex flex-col items-center w-full">
+                
+                <!-- Timeline Progress -->
+                <div class="w-full bg-gray-800/50 h-1 rounded-full mb-8 overflow-hidden glass-panel">
+                    <div id="progress-bar" class="bg-gradient-to-r from-amber-600 to-yellow-400 h-full transition-all duration-700 shadow-[0_0_10px_rgba(245,158,11,0.8)]" style="width: 0%"></div>
+                </div>
+
+                <!-- Question Container -->
+                <div id="question-container" class="w-full glass-panel p-8 rounded-2xl relative">
+                    <div class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gray-900 border border-amber-500/30 px-6 py-1 rounded-full shadow-lg">
+                        <h3 id="year-display" class="text-amber-400 tracking-[0.2em] text-xs font-bold uppercase">Age 0</h3>
+                    </div>
+
+                    <h2 id="question-text" class="text-3xl md:text-4xl text-center font-serif my-8 leading-tight text-white drop-shadow-lg">
+                        ...
+                    </h2>
+
+                    <div id="answers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Answers generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Resolution / Dice Container -->
+                <div id="resolution-container" class="hidden flex flex-col items-center justify-center w-full animate-fade-in glass-panel p-10 rounded-2xl mt-4">
+                    
+                    <div class="relative w-64 h-64 mb-6 filter drop-shadow-[0_0_15px_rgba(251,191,36,0.3)]">
+                        <canvas id="dice-canvas" width="256" height="256"></canvas>
+                    </div>
+
+                    <div id="resolution-text" class="text-center mb-8 space-y-3 w-full">
+                        <!-- Results go here -->
+                    </div>
+
+                    <button onclick="nextQuestion()" class="bg-gray-800 border border-gray-600 hover:border-amber-500 hover:text-amber-400 hover:bg-gray-700 text-gray-300 px-10 py-3 rounded-lg fantasy-font text-lg transition-all shadow-lg">
+                        CONTINUE
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- SCREEN: END -->
+            <div id="screen-end" class="hidden text-center animate-fade-in w-full">
+                <h1 class="text-6xl text-transparent bg-clip-text bg-gradient-to-b from-amber-200 to-amber-600 mb-4 fantasy-font text-glow">Legend Born</h1>
+                <p class="text-xl text-gray-400 mb-10 font-light italic">"The world awaits your story..."</p>
+                
+                <div class="glass-panel p-10 rounded-2xl border border-gray-600/50 shadow-2xl max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center relative overflow-hidden">
+                    <!-- Background glow -->
+                    <div class="absolute -left-20 top-0 w-64 h-full bg-gradient-to-r from-amber-900/20 to-transparent"></div>
+
+                    <div class="relative z-10">
+                        <div id="final-portrait" class="w-40 h-40 mx-auto rounded-full border-4 border-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.4)] flex items-center justify-center text-7xl bg-gray-800 mb-6">
+                            <!-- Icon -->
+                        </div>
+                        <h2 id="final-name" class="text-4xl font-black text-white mb-1 fantasy-font">Name</h2>
+                        <p id="final-class" class="text-amber-400 uppercase tracking-[0.3em] text-sm font-bold">Class</p>
+                    </div>
+                    
+                    <div class="text-left space-y-3 relative z-10 bg-gray-900/40 p-6 rounded-xl border border-gray-700/50">
+                        <h3 class="text-lg font-bold border-b border-gray-600 pb-3 mb-3 text-amber-500 uppercase tracking-widest">Final Attributes</h3>
+                        <div id="final-stats-list" class="space-y-2">
+                            <!-- populated by js -->
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="location.reload()" class="mt-12 text-gray-500 hover:text-white underline hover:scale-105 transition-transform">Forge Another Destiny</button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. GAME DATA (From JSON) ---
+        const gameData = {
+  "starting_attributes": {
+    "STR": 10,
+    "CON": 10,
+    "DEX": 10,
+    "INT": 10,
+    "WIS": 10,
+    "CHA": 10
+  },
+  "questions": [
+    {
+      "year": 3,
+      "question": "As a toddler, what early behavior begins shaping your abilities?",
+      "answers_pool": [
+        {
+          "id": "Y3-A1",
+          "description": "You lift wooden toys repeatedly, copying adults.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 5,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y3-A2",
+          "description": "You quietly watch people and learn small gestures.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 6,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y3-A3",
+          "description": "You babble and mimic sounds, charming caretakers.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 6,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y3-A4",
+          "description": "You scramble after small animals, learning quick feet.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 6,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y3-A5",
+          "description": "You get fevers and recover stubbornly, building resilience.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y3-A6",
+          "description": "You puzzle over shapes and try to fit blocks together.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y3-A7",
+          "description": "You mimic older children's games and pick up rules quickly.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 4,
+      "question": "Your playtime reveals early talents. How do you spend your days?",
+      "answers_pool": [
+        {
+          "id": "Y4-A1",
+          "description": "You climb fences and trees, testing your strength.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 6,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y4-A2",
+          "description": "You chase animals and learn nimble footwork.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y4-A3",
+          "description": "You invent stories and perform them loudly for neighbors.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y4-A4",
+          "description": "You sort stones and shells with keen attention.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y4-A5",
+          "description": "You carefully watch adults' moods and react appropriately.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 6,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y4-A6",
+          "description": "You roughhouse and shrug off bumps without tears.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y4-A7",
+          "description": "You copy adults' small tasks and learn to mimic skillful hands.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 5,
+      "question": "Your parents begin assigning small chores. How do you respond?",
+      "answers_pool": [
+        {
+          "id": "Y5-A1",
+          "description": "You chop soft roots with a small wooden tool.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y5-A2",
+          "description": "You fetch water and learn to carry without spilling.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y5-A3",
+          "description": "You help gather herbs and learn to identify them.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y5-A4",
+          "description": "You count livestock and grain, getting good with numbers.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y5-A5",
+          "description": "You tell simple tales to younger children, learning presence.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CHA",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y5-A6",
+          "description": "You carry small sacks and improve endurance.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 7,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y5-A7",
+          "description": "You help fold cloth and learn careful hands.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 6,
+      "question": "You face your first disagreements with other kids. How do you handle it?",
+      "answers_pool": [
+        {
+          "id": "Y6-A1",
+          "description": "You stand your ground and refuse to be pushed around.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y6-A2",
+          "description": "You dodge thrown mud and learn agile reactions.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y6-A3",
+          "description": "You talk your way out of a scrape with clever words.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 9,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y6-A4",
+          "description": "You remember a trick that helps you slip away safely.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 9,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y6-A5",
+          "description": "You let a quarrel pass, learning to read moods.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y6-A6",
+          "description": "You take a hit in the scuffle and learn to endure pain.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 8,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y6-A7",
+          "description": "You try a clever bluff that impresses other kids.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 7,
+      "question": "A local adult teaches you something valuable. What do you learn?",
+      "answers_pool": [
+        {
+          "id": "Y7-A1",
+          "description": "A woodcutter shows you proper lifting and stance.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 9,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y7-A2",
+          "description": "A hunter teaches you how to move without making noise.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 9,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y7-A3",
+          "description": "A priest shows you a simple chant and its meaning.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y7-A4",
+          "description": "A scholar shows you letters and simple runes.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y7-A5",
+          "description": "A merchant teaches polite greetings and bargaining basics.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 9,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y7-A6",
+          "description": "A farmer teaches efficient ways to balance loads.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 9,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y7-A7",
+          "description": "You apprentice briefly at a craftsman's bench, learning steady hands.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 8,
+      "question": "Your body grows stronger and more coordinated. What challenge do you face?",
+      "answers_pool": [
+        {
+          "id": "Y8-A1",
+          "description": "You try lifting a heavier tool to impress adults.",
+          "attribute_rewards": { "STR": 2, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 12,
+          "fail_penalty": { "STR": -1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y8-A2",
+          "description": "You run footraces against older children.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y8-A3",
+          "description": "You endure a fever and learn to recover stronger.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y8-A4",
+          "description": "You practice balancing on logs and ledges.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y8-A5",
+          "description": "You memorize rhymes and simple lessons rapidly.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y8-A6",
+          "description": "You practice speaking up for yourself in small ways.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y8-A7",
+          "description": "You quietly watch elders and learn how the village runs.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 10,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 9,
+      "question": "You begin learning practical tasks. What do you take to heart?",
+      "answers_pool": [
+        {
+          "id": "Y9-A1",
+          "description": "You practice swinging a wooden sword with care.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y9-A2",
+          "description": "You practice pebble-throwing at targets, honing aim.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y9-A3",
+          "description": "You study simple maps and the lay of the land.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y9-A4",
+          "description": "You track animals with elders and learn to read trails.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y9-A5",
+          "description": "You charm adults with polite practice and small plays.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y9-A6",
+          "description": "You labor carrying water and chores for long stretches.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 11,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y9-A7",
+          "description": "You learn to repair small tools with careful attention.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 10,
+      "question": "A personal challenge tests your limits. What do you attempt?",
+      "answers_pool": [
+        {
+          "id": "Y10-A1",
+          "description": "You climb a tall tree to retrieve a lost item.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y10-A2",
+          "description": "You carry an injured animal or person to safety.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y10-A3",
+          "description": "An elder gives you a riddle that challenges your mind.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y10-A4",
+          "description": "You help treat a minor wound, learning care.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y10-A5",
+          "description": "You defend a friend with a bold speech.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y10-A6",
+          "description": "You endure a day of heavy weather, learning to last.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y10-A7",
+          "description": "You attempt a tricky hand movement that requires coordination.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 11,
+      "question": "Your world widens and you interact more beyond family. What matters?",
+      "answers_pool": [
+        {
+          "id": "Y11-A1",
+          "description": "You help at the smith's bellows and gain physical strength.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y11-A2",
+          "description": "You run errands swiftly between houses.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y11-A3",
+          "description": "A traveling scholar shares knowledge that sparks curiosity.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y11-A4",
+          "description": "You watch merchants bargain and learn persuasion cues.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y11-A5",
+          "description": "You gather medicinal herbs with care.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y11-A6",
+          "description": "You help labor for many hours, building endurance.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 12,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y11-A7",
+          "description": "You attempt complex knots and fastenings, gaining dexterity and smarts.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 12,
+      "question": "Adolescence brings bigger tests. What do you push toward?",
+      "answers_pool": [
+        {
+          "id": "Y12-A1",
+          "description": "You throw heavy stones to impress peers.",
+          "attribute_rewards": { "STR": 2, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 14,
+          "fail_penalty": { "STR": -1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y12-A2",
+          "description": "You practice archery with makeshift bows.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y12-A3",
+          "description": "You read the village chronicles and soak up history.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y12-A4",
+          "description": "You mediate between quarreling friends and learn tact.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y12-A5",
+          "description": "You spend nights reflecting on choices and consequences.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y12-A6",
+          "description": "You take on more farm labor and build toughness.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 13,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y12-A7",
+          "description": "You tinker with a mechanical small device, gaining smarts and steady hands.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 13,
+      "question": "You start making independent choices. Which path do you try?",
+      "answers_pool": [
+        {
+          "id": "Y13-A1",
+          "description": "You take up self-guided strength training.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y13-A2",
+          "description": "You build an obstacle circuit to improve agility.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y13-A3",
+          "description": "You read any book you can borrow, expanding your mind.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y13-A4",
+          "description": "You volunteer to lead a small community task.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y13-A5",
+          "description": "You learn herbal remedies from a local healer.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y13-A6",
+          "description": "You push through long, tiring chores and toughen up.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 14,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y13-A7",
+          "description": "You apprentice briefly with a craftsman and learn fine technique.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 14,
+      "question": "Specialization begins. Which skill do you pursue seriously?",
+      "answers_pool": [
+        {
+          "id": "Y14-A1",
+          "description": "You undertake advanced physical training and conditioning.",
+          "attribute_rewards": { "STR": 2, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y14-A2",
+          "description": "You learn hunting techniques that rely on precision.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y14-A3",
+          "description": "You study foreign stories and advanced lore.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y14-A4",
+          "description": "You practice mediating arguments among older villagers.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y14-A5",
+          "description": "You assist a midwife/healer and learn practical wisdom.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y14-A6",
+          "description": "You craft heavy goods and strengthen your constitution.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y14-A7",
+          "description": "You attempt an ambitious physical feat that tests strength and endurance.",
+          "attribute_rewards": { "STR": 1, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 15,
+      "question": "You take on real responsibilities. Which do you accept?",
+      "answers_pool": [
+        {
+          "id": "Y15-A1",
+          "description": "You move heavy materials across long distances.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y15-A2",
+          "description": "You practice hitting distant targets with consistent repetition.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y15-A3",
+          "description": "You keep accounts and track trade, gaining intellect for detail.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y15-A4",
+          "description": "You negotiate small trades and learn persuasion's weight.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y15-A5",
+          "description": "You read weather and signs to help farmers plan.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y15-A6",
+          "description": "You endure long harvests and hard labor, gaining constitution.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 15,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y15-A7",
+          "description": "You build a small tool or prototype, increasing intellect and dexterity.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 16,
+      "question": "You transition to adulthood. What skill do you refine?",
+      "answers_pool": [
+        {
+          "id": "Y16-A1",
+          "description": "You test your limits with heavy lifting and conditioning.",
+          "attribute_rewards": { "STR": 2, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 17,
+          "fail_penalty": { "STR": -1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y16-A2",
+          "description": "You train stealth and precision for hunting or scouting.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 1, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y16-A3",
+          "description": "You study complex scrolls or advanced techniques.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 1, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 17,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": -1, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y16-A4",
+          "description": "You take responsibility in village diplomacy or leadership.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y16-A5",
+          "description": "You guide younger children and learn patience and insight.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y16-A6",
+          "description": "You undertake a long journey to test endurance and resolve.",
+          "attribute_rewards": { "STR": 0, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y16-A7",
+          "description": "You push a risky but high-reward training that combines strength and skill.",
+          "attribute_rewards": { "STR": 1, "DEX": 1, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 17,
+          "fail_penalty": { "STR": -1, "DEX": -1, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 17,
+      "question": "A defining event shapes you. What do you do?",
+      "answers_pool": [
+        {
+          "id": "Y17-A1",
+          "description": "You save someone from danger through strength and grit.",
+          "attribute_rewards": { "STR": 1, "CON": 1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 17,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y17-A2",
+          "description": "You perform a remarkable task requiring precise timing and motion.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 2, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 17,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y17-A3",
+          "description": "You solve a community's difficult problem through cleverness.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 2, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 18,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": -1, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y17-A4",
+          "description": "You give an inspiring speech that steadies people.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 1 },
+          "test_attribute": "CHA",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": -1 }
+        },
+        {
+          "id": "Y17-A5",
+          "description": "You navigate harsh land alone and return wiser.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 16,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y17-A6",
+          "description": "You endure a prolonged, harsh ordeal and come out tougher.",
+          "attribute_rewards": { "STR": 0, "CON": 2, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 17,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y17-A7",
+          "description": "You attempt a risky, high-reward skill that could elevate your standing.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 1, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 17,
+          "fail_penalty": { "STR": -1, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        }
+      ]
+    },
+    {
+      "year": 18,
+      "question": "The final test of your youth. How do you mark your coming of age?",
+      "answers_pool": [
+        {
+          "id": "Y18-A1",
+          "description": "A feat of raw athleticism.",
+          "attribute_rewards": { "STR": 2, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "STR",
+          "dc": 18,
+          "fail_penalty": { "STR": -1, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y18-A2",
+          "description": "Expert-level archery or precision craft.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 2, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "DEX",
+          "dc": 18,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": -1, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y18-A3",
+          "description": "A demanding intellectual trial or artisan's exam.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 2, "WIS": 0, "CHA": 0 },
+          "test_attribute": "INT",
+          "dc": 18,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": -1, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y18-A4",
+          "description": "Convincingly argue in an important dispute.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 2 },
+          "test_attribute": "CHA",
+          "dc": 17,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 0, "CHA": -1 }
+        },
+        {
+          "id": "Y18-A5",
+          "description": "Finish long mentorship training and gain wisdom.",
+          "attribute_rewards": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": 2, "CHA": 0 },
+          "test_attribute": "WIS",
+          "dc": 17,
+          "fail_penalty": { "STR": 0, "CON": 0, "DEX": 0, "INT": 0, "WIS": -1, "CHA": 0 }
+        },
+        {
+          "id": "Y18-A6",
+          "description": "Prove endurance through a near-impossible physical trial.",
+          "attribute_rewards": { "STR": 0, "CON": 2, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 },
+          "test_attribute": "CON",
+          "dc": 18,
+          "fail_penalty": { "STR": 0, "CON": -1, "DEX": 0, "INT": 0, "WIS": 0, "CHA": 0 }
+        },
+        {
+          "id": "Y18-A7",
+          "description": "You attempt an integrated rite combining persuasion, cunning, and skill.",
+          "attribute_rewards": { "STR": 1, "CON": 0, "DEX": 1, "INT": 0, "WIS": 1, "CHA": 0 },
+          "test_attribute": "CHA",
+          "dc": 18,
+          "fail_penalty": { "STR": -1, "CON": 0, "DEX": -1, "INT": 0, "WIS": -1, "CHA": 0 }
+        }
+      ]
+    }
+  ]
+};
+
+        // --- 2. GAME STATE ---
+        const state = {
+            attributes: { ...gameData.starting_attributes },
+            currentYearIndex: 0,
+            charName: "",
+            charClass: null,
+            classIcon: "fa-user"
+        };
+
+        const classes = [
+            { name: "Fighter", icon: "fa-shield-halved", color: "text-red-500" },
+            { name: "Rogue", icon: "fa-user-secret", color: "text-gray-400" },
+            { name: "Wizard", icon: "fa-hat-wizard", color: "text-blue-400" },
+            { name: "Cleric", icon: "fa-cross", color: "text-yellow-200" },
+            { name: "Ranger", icon: "fa-tree", color: "text-green-500" },
+            { name: "Barbarian", icon: "fa-hammer", color: "text-orange-600" },
+            { name: "Bard", icon: "fa-music", color: "text-pink-400" },
+            { name: "Paladin", icon: "fa-khanda", color: "text-yellow-500" }
+        ];
+
+        // --- 3. INITIALIZATION ---
+        window.onload = () => {
+            renderClassSelection();
+            updateStatsDisplay();
+        };
+
+        function getModifier(score) {
+            return Math.floor((score - 10) / 2);
+        }
+
+        function getStatColor(mod) {
+            // Improved glass-style stats
+            if (mod < 0) return "bg-red-900/50 border-red-500/50 text-red-200";
+            if (mod >= 0 && mod < 3) return "bg-gray-800/50 border-gray-600/50 text-gray-200";
+            return "bg-amber-900/50 border-amber-500/50 text-amber-100 shadow-[0_0_10px_rgba(245,158,11,0.2)]";
+        }
+
+        function updateStatsDisplay() {
+            const container = document.querySelector(".grid.grid-cols-6");
+            container.innerHTML = "";
+
+            for (const [key, val] of Object.entries(state.attributes)) {
+                const mod = getModifier(val);
+                const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
+                const colorClass = getStatColor(mod);
+
+                const el = document.createElement("div");
+                el.className = `stat-box ${colorClass} border rounded p-1 md:p-2 text-center flex flex-col justify-center items-center backdrop-blur-sm`;
+                el.id = `stat-box-${key}`;
+                el.innerHTML = `
+                    <div class="text-[10px] md:text-xs font-bold opacity-75 tracking-widest">${key}</div>
+                    <div class="text-lg md:text-2xl font-bold leading-none my-1 font-serif">${val}</div>
+                    <div class="text-[10px] bg-black/40 rounded px-2 py-0.5 font-mono text-gray-300">${modStr}</div>
+                `;
+                container.appendChild(el);
+            }
+        }
+
+        function renderClassSelection() {
+            const container = document.getElementById("class-selection");
+            container.innerHTML = "";
+            classes.forEach(cls => {
+                const btn = document.createElement("button");
+                btn.className = `p-4 rounded-lg border border-gray-600/50 bg-gray-800/40 hover:border-amber-500 hover:bg-gray-700/60 flex flex-col items-center gap-3 transition-all backdrop-blur-sm group`;
+                btn.onclick = () => selectClass(cls, btn);
+                btn.innerHTML = `
+                    <i class="fas ${cls.icon} text-4xl ${cls.color} group-hover:scale-110 transition-transform filter drop-shadow-md"></i>
+                    <span class="text-xs font-bold tracking-wider">${cls.name}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function selectClass(clsData, btnElement) {
+            // Visual selection feedback
+            const allBtns = document.getElementById("class-selection").children;
+            for(let b of allBtns) {
+                b.classList.remove("bg-amber-900/60", "border-amber-500", "shadow-lg");
+                b.classList.add("border-gray-600/50", "bg-gray-800/40");
+            }
+            btnElement.classList.remove("border-gray-600/50", "bg-gray-800/40");
+            btnElement.classList.add("bg-amber-900/60", "border-amber-500", "shadow-lg");
+
+            state.charClass = clsData.name;
+            state.classIcon = clsData.icon;
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById("input-name");
+            if (!nameInput.value) {
+                alert("Please enter a name for your character.");
+                return;
+            }
+            if (!state.charClass) {
+                alert("Please select a class archetype.");
+                return;
+            }
+
+            state.charName = nameInput.value;
+            
+            // Update Top Bar
+            document.getElementById("char-name-display").textContent = state.charName;
+            document.getElementById("char-class-display").textContent = state.charClass;
+            document.getElementById("char-portrait").innerHTML = `
+                <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-50"></div>
+                <i class="fas ${state.classIcon} text-amber-500 relative z-10"></i>
+            `;
+
+            // Switch Screens
+            document.getElementById("screen-setup").classList.add("hidden");
+            document.getElementById("screen-game").classList.remove("hidden");
+            document.getElementById("screen-game").classList.add("flex");
+
+            // Attempt to play music if user interaction allows, otherwise they use the button
+            const music = document.getElementById("bg-music");
+            music.volume = 0.3;
+            music.play().catch(e => console.log("Auto-play prevented. User must click music button."));
+            updateMusicIcon();
+
+            loadQuestion();
+        }
+
+        // --- 4. GAMEPLAY LOOP ---
+
+        function loadQuestion() {
+            const qData = gameData.questions[state.currentYearIndex];
+            
+            // Update Progress
+            const progress = (state.currentYearIndex / gameData.questions.length) * 100;
+            document.getElementById("progress-bar").style.width = `${progress}%`;
+
+            // Text
+            document.getElementById("year-display").textContent = `Age ${qData.year}`;
+            document.getElementById("question-text").textContent = qData.question;
+
+            // UPDATE AGE IN HEADER
+            document.getElementById("char-age-display").textContent = `Age: ${qData.year}`;
+
+            // Answers
+            const grid = document.getElementById("answers-grid");
+            grid.innerHTML = "";
+
+            qData.answers_pool.forEach(ans => {
+                const btn = document.createElement("button");
+                btn.className = "option-card bg-gray-800/60 backdrop-blur-sm border border-gray-600/50 p-5 rounded-xl text-left hover:bg-gray-700/60 flex flex-col gap-2 group shadow-lg";
+                
+                // Calculate potential bonus for display
+                const statKey = ans.test_attribute;
+                const currentVal = state.attributes[statKey];
+                const mod = getModifier(currentVal);
+                const modStr = mod >= 0 ? `+${mod}` : mod;
+
+                // Rewards/Penalties text
+                const rewardsList = Object.entries(ans.attribute_rewards)
+                    .filter(([key, val]) => val !== 0)
+                    .map(([key, val]) => `${key} +${val}`)
+                    .join(", ");
+
+                const penaltiesList = Object.entries(ans.fail_penalty)
+                    .filter(([key, val]) => val !== 0)
+                    .map(([key, val]) => `${key} ${val}`) 
+                    .join(", ");
+
+                let outcomesHtml = "";
+                if (rewardsList) outcomesHtml += `<div class="text-xs text-green-400 font-mono"><i class="fas fa-arrow-up"></i> Success: ${rewardsList}</div>`;
+                if (penaltiesList) outcomesHtml += `<div class="text-xs text-red-400 font-mono"><i class="fas fa-arrow-down"></i> Fail: ${penaltiesList}</div>`;
+
+                btn.innerHTML = `
+                    <div class="flex justify-between items-center w-full border-b border-gray-700 pb-2 mb-1">
+                        <span class="font-bold text-amber-500 group-hover:text-amber-300 transition-colors">Test: ${statKey} <span class="text-gray-500 text-xs font-normal">(DC ${ans.dc})</span></span>
+                        <span class="text-xs bg-black/40 px-2 py-1 rounded text-gray-300 font-mono">Mod: ${modStr}</span>
+                    </div>
+                    <p class="text-gray-300 text-sm leading-relaxed">${ans.description}</p>
+                    <div class="mt-3 pt-2 border-t border-gray-700/50 w-full">
+                        ${outcomesHtml || '<span class="text-xs text-gray-500 italic">No attribute changes</span>'}
+                    </div>
+                `;
+                btn.onclick = () => resolveAction(ans);
+                grid.appendChild(btn);
+            });
+
+            // UI Visibility
+            document.getElementById("question-container").classList.remove("hidden");
+            document.getElementById("resolution-container").classList.add("hidden");
+        }
+
+        function resolveAction(answer) {
+            // UI Switch
+            document.getElementById("question-container").classList.add("hidden");
+            document.getElementById("resolution-container").classList.remove("hidden");
+            document.getElementById("resolution-container").classList.add("flex");
+            
+            const resDiv = document.getElementById("resolution-text");
+            resDiv.innerHTML = `<p class="text-2xl font-bold text-amber-100 animate-pulse">Fate is rolling...</p>`;
+
+            // Run Dice Animation
+            animateDice(2000, (roll) => {
+                // Calculation
+                const statKey = answer.test_attribute;
+                const mod = getModifier(state.attributes[statKey]);
+                const total = roll + mod;
+                const passed = total >= answer.dc;
+
+                // Apply Stats
+                let changesHtml = "";
+                
+                if (passed) {
+                    for(const [k, v] of Object.entries(answer.attribute_rewards)) {
+                        if(v !== 0) {
+                            state.attributes[k] += v;
+                            changesHtml += `<span class="text-green-400 block"><i class="fas fa-plus-circle"></i> Increased ${k} by ${v}</span>`;
+                            // Anim HUD
+                            const box = document.getElementById(`stat-box-${k}`);
+                            if(box) {
+                                box.classList.remove("stat-change-anim");
+                                void box.offsetWidth; 
+                                box.classList.add("stat-change-anim");
+                            }
+                        }
+                    }
+                } else {
+                    for(const [k, v] of Object.entries(answer.fail_penalty)) {
+                        if(v !== 0) {
+                            state.attributes[k] += v;
+                            changesHtml += `<span class="text-red-400 block"><i class="fas fa-minus-circle"></i> Decreased ${k} by ${Math.abs(v)}</span>`;
+                            const box = document.getElementById(`stat-box-${k}`);
+                            if(box) {
+                                box.classList.remove("stat-change-anim");
+                                void box.offsetWidth; 
+                                box.classList.add("stat-change-anim");
+                            }
+                        }
+                    }
+                }
+
+                updateStatsDisplay();
+
+                // Render Result Text
+                const resultClass = passed ? "text-green-400 drop-shadow-[0_0_5px_rgba(74,222,128,0.5)]" : "text-red-500 drop-shadow-[0_0_5px_rgba(248,113,113,0.5)]";
+                const icon = passed ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-times-circle"></i>';
+                
+                resDiv.innerHTML = `
+                    <div class="text-lg text-gray-400 mb-2 font-mono bg-black/30 inline-block px-4 py-1 rounded-full border border-gray-700">
+                        <span class="text-amber-500">Roll (${roll})</span> + Mod (${mod}) = <span class="text-white font-bold text-xl">${total}</span> <span class="text-xs text-gray-500">vs DC ${answer.dc}</span>
+                    </div>
+                    <h2 class="text-5xl font-black ${resultClass} mb-6 fantasy-font flex items-center justify-center gap-4 py-4">
+                        ${icon} ${passed ? "SUCCESS" : "FAILURE"}
+                    </h2>
+                    <div class="bg-gray-900/60 p-6 rounded-xl border border-gray-700 shadow-inner">
+                        ${changesHtml || '<span class="text-gray-500 italic">Your spirit remains unchanged.</span>'}
+                    </div>
+                `;
+            });
+        }
+
+        function nextQuestion() {
+            state.currentYearIndex++;
+            if (state.currentYearIndex < gameData.questions.length) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            document.getElementById("screen-game").classList.remove("flex");
+            document.getElementById("screen-game").classList.add("hidden");
+            document.getElementById("screen-end").classList.remove("hidden");
+
+            document.getElementById("final-name").textContent = state.charName;
+            document.getElementById("final-class").textContent = state.charClass;
+            document.getElementById("final-portrait").innerHTML = `
+                <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-50"></div>
+                <i class="fas ${state.classIcon} text-white relative z-10"></i>
+            `;
+
+            const list = document.getElementById("final-stats-list");
+            list.innerHTML = "";
+            
+            for (const [key, val] of Object.entries(state.attributes)) {
+                const mod = getModifier(val);
+                const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
+                list.innerHTML += `
+                    <div class="flex justify-between py-2 border-b border-gray-700/50 last:border-0">
+                        <span class="font-bold text-gray-400 w-12">${key}</span>
+                        <div class="flex-1 mx-4 bg-gray-800 rounded-full h-4 mt-1 relative overflow-hidden">
+                            <div class="absolute top-0 left-0 h-full bg-amber-600" style="width: ${(val/20)*100}%"></div>
+                        </div>
+                        <span class="text-white font-mono font-bold">${val} <span class="text-xs text-gray-500">(${modStr})</span></span>
+                    </div>
+                `;
+            }
+        }
+
+
+        // --- 5. CANVAS DICE ANIMATION ---
+        const canvas = document.getElementById("dice-canvas");
+        const ctx = canvas.getContext("2d");
+        let animationId;
+
+        function animateDice(duration, callback) {
+            const startTime = Date.now();
+            let lastNumber = 1;
+            
+            function loop() {
+                const now = Date.now();
+                const elapsed = now - startTime;
+
+                // Clear
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (elapsed < duration) {
+                    // Random rotation params
+                    const angle = Math.random() * Math.PI * 2;
+                    const number = Math.floor(Math.random() * 20) + 1;
+                    
+                    drawD20(ctx, canvas.width/2, canvas.height/2, 100, angle, number); // Increased size
+                    
+                    animationId = requestAnimationFrame(loop);
+                } else {
+                    // Final Result
+                    const finalRoll = Math.floor(Math.random() * 20) + 1;
+                    drawD20(ctx, canvas.width/2, canvas.height/2, 100, 0, finalRoll);
+                    callback(finalRoll);
+                }
+            }
+            loop();
+        }
+
+        function drawD20(ctx, x, y, radius, rotation, number) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+
+            // Glow Effect
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = "#f59e0b";
+
+            // Hexagon shape
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i;
+                ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+            }
+            ctx.closePath();
+            
+            // Style
+            // Gradient Fill
+            const grad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+            grad.addColorStop(0, "#d97706");
+            grad.addColorStop(1, "#92400e");
+            ctx.fillStyle = grad;
+            
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "#fcd34d"; // Gold
+            ctx.stroke();
+
+            // Remove shadow for inner details
+            ctx.shadowBlur = 0;
+
+            // Internal lines
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(0) * radius, Math.sin(0) * radius); 
+            ctx.lineTo(0, 0); 
+            ctx.lineTo(Math.cos(Math.PI * 2/3) * radius, Math.sin(Math.PI * 2/3) * radius); 
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(Math.PI * 4/3) * radius, Math.sin(Math.PI * 4/3) * radius); 
+            ctx.strokeStyle = "rgba(252, 211, 77, 0.5)";
+            ctx.stroke();
+
+            // Inner Triangle Highlight
+            ctx.beginPath();
+            ctx.moveTo(0, -radius/2);
+            ctx.lineTo(radius/2, radius/2);
+            ctx.lineTo(-radius/2, radius/2);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(255,255,255,0.1)";
+            ctx.fill();
+
+            // Number
+            ctx.rotate(-rotation); 
+            ctx.fillStyle = "#fff";
+            ctx.font = "900 50px 'Cinzel', serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            // Text Shadow
+            ctx.shadowColor="rgba(0,0,0,0.5)";
+            ctx.shadowBlur=4;
+            ctx.fillText(number, 0, 5);
+
+            ctx.restore();
+        }
+
+        // --- 6. MUSIC CONTROL ---
+        function toggleMusic() {
+            const music = document.getElementById("bg-music");
+            const icon = document.getElementById("music-icon");
+            
+            if (music.paused) {
+                music.volume = 0.3;
+                music.play();
+                updateMusicIcon();
+            } else {
+                music.pause();
+                updateMusicIcon();
+            }
+        }
+
+        function updateMusicIcon() {
+            const music = document.getElementById("bg-music");
+            const icon = document.getElementById("music-icon");
+            if (music.paused) {
+                icon.className = "fas fa-volume-mute";
+            } else {
+                icon.className = "fas fa-volume-up text-amber-400";
+            }
+        }
+    </script>
+</body>
+</html>
